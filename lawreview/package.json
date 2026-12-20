@@ -1,0 +1,9 @@
+{
+  "name": "lawreview",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node serve.js"
+  }
+}

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>법규검토 도우미</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2330; --sub: #5d6676; --line: #e3e6eb;
+    --accent: #2f5bea; --accent-soft: #eaf0ff;
+    --ok: #1d8a4e; --warn: #b26a00; --info: #4a5a78; --need: #7a3fc2; --stop: #c0392b; --pend: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { padding: 18px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+           display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 0; color: var(--sub); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .card h2 { margin: 0; font-size: 15px; padding: 14px 18px; border-bottom: 1px solid var(--line);
+             display: flex; justify-content: space-between; align-items: center; }
+
+  /* 입력 */
+  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; padding: 16px 18px; }
+  label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
+  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .wide { grid-column: span 2; }
+  @media (max-width: 520px) { .wide { grid-column: auto; } }
+  .btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink); }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* 요약 */
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+
+  /* 검토서 */
+  .section-title { padding: 10px 18px 4px; font-size: 12px; font-weight: 700; color: var(--sub); }
+  .row { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+         padding: 10px 18px; border-top: 1px solid #f0f2f5; cursor: pointer; }
+  .row:hover { background: #fafbfd; }
+  .row.focus { background: var(--accent-soft); }
+  .row .title { font-weight: 600; }
+  .row .value { font-variant-numeric: tabular-nums; }
+  .row .value.empty { color: var(--pend); }
+  .row .basis { color: var(--sub); font-size: 12px; margin-top: 2px; }
+  .flag { color: var(--stop); font-size: 12px; font-weight: 600; margin-left: 6px; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr auto; } .row .value-wrap { grid-column: 1 / -1; } }
+
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 9px;
+          border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+  .s-확정 { color: var(--ok); } .s-미검수 { color: var(--warn); } .s-입력값 { color: var(--info); }
+  .s-입력필요 { color: var(--need); } .s-보류 { color: var(--pend); } .s-불가 { color: var(--stop); }
+
+  /* 대화 */
+  .chat { display: flex; flex-direction: column; height: calc(100vh - 110px); position: sticky; top: 20px; }
+  @media (max-width: 960px) { .chat { height: 70vh; position: static; } }
+  .log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 92%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; font-size: 14px; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai { align-self: flex-start; background: #f1f3f7; border-bottom-left-radius: 4px; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px 0; }
+  .focus-note { padding: 6px 14px 0; font-size: 12px; color: var(--sub); }
+  .ask { display: flex; gap: 8px; padding: 10px 14px 14px; }
+  .ask input { flex: 1; }
+  .legend { padding: 10px 18px 14px; font-size: 12px; color: var(--sub); border-top: 1px solid var(--line); line-height: 1.8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏗️ 법규검토 도우미</h1>
+  <p>대지 정보를 넣으면 기본 검토서를 만들고, 항목마다 "이거 뭐야? 이게 맞아?" 물어볼 수 있어요.</p>
+</header>
+
+<main>
+  <div style="display:grid; gap:20px; align-content:start">
+    <section class="card">
+      <h2>대지 정보 <span><button class="btn" id="example" type="button">예시: 자곡동 271-4</button></span></h2>
+      <form id="site">
+        <label class="wide">주소(지번)<input name="address" placeholder="예: 서울특별시 강남구 자곡동 271-4"></label>
+        <label>대지면적 (㎡)<input name="area" type="number" step="0.01" min="0" placeholder="토지대장 면적"></label>
+        <label>시·도<select name="sido"><option value="">선택</option></select></label>
+        <label>용도지역<select name="zoning"><option value="">선택</option></select></label>
+        <label class="wide">지구·구역 (쉼표로 구분)<input name="zones" placeholder="예: 개발제한구역, 취락지구"></label>
+        <label>계획 용도<input name="use" list="uses" placeholder="예: 근린생활시설"></label>
+        <label>건축주 자격 (GB)<select name="qualification"><option value="">해당 없음/모름</option></select></label>
+        <label>도로 접한 길이 (m)<input name="roadContact" type="number" step="0.1" min="0"></label>
+        <label>도로 너비 (m)<input name="roadWidth" type="number" step="0.1" min="0"></label>
+        <datalist id="uses"><option value="단독주택"><option value="공동주택"><option value="근린생활시설"></datalist>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>법규검토서 <span style="font-weight:400; font-size:12px; color:var(--sub)">항목을 누르면 설명이 나와요</span></h2>
+      <div class="summary" id="summary"></div>
+      <div id="sheet"></div>
+      <div class="legend">
+        <span class="chip s-확정">확정</span> 원문 대조된 기준 ·
+        <span class="chip s-미검수">미검수</span> 계산은 했지만 기준 원문 대조 전 ·
+        <span class="chip s-입력값">입력값</span> 입력한 값, 서류 대조 필요 ·
+        <span class="chip s-입력필요">입력필요</span> 정보 부족 ·
+        <span class="chip s-보류">보류</span> 기준 미확보라 숫자를 안 냄 ·
+        <span class="chip s-불가">불가</span> 건축 불가
+      </div>
+    </section>
+  </div>
+
+  <section class="card chat">
+    <h2>물어보기</h2>
+    <div class="log" id="log"></div>
+    <div class="focus-note" id="focusNote"></div>
+    <div class="quick" id="quick"></div>
+    <form class="ask" id="ask">
+      <input id="q" placeholder="예: 건폐율 60%? 이게 맞아??" autocomplete="off">
+      <button class="btn primary">보내기</button>
+    </form>
+  </section>
+</main>
+
+<script type="module">
+import { buildReview, summarize, STATUS } from './review.js';
+import { answer } from './chat.js';
+import { SECTIONS } from './checklist.js';
+import { ZONING_DISTRICTS, LOCAL_ORDINANCES, QUALIFICATIONS } from './standards.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const form = $('#site');
+
+const SIDO = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시',
+  '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
+const fill = (name, xs, tag = (x) => x) => {
+  const sel = form.elements[name];
+  for (const x of xs) sel.add(new Option(tag(x), x));
+};
+fill('sido', SIDO, (x) => (LOCAL_ORDINANCES[x] ? x : `${x} (조례 미확보)`));
+fill('zoning', ZONING_DISTRICTS);
+fill('qualification', QUALIFICATIONS);
+
+const state = { review: null, focusId: null, disputes: new Set() };
+
+function readForm() {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+function render() {
+  state.review = buildReview(readForm());
+  const counts = summarize(state.review);
+  $('#summary').innerHTML = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([s, n]) => `<span class="chip s-${s}">${s} ${n}</span>`).join('');
+
+  $('#sheet').innerHTML = SECTIONS.map((sec) => {
+    const rows = state.review.items.filter((it) => it.section === sec.id).map((it) => `
+      <div class="row ${it.id === state.focusId ? 'focus' : ''}" data-id="${it.id}">
+        <div class="title">${esc(it.title)}${state.disputes.has(it.id) ? '<span class="flag">📌 이의</span>' : ''}</div>
+        <div class="value-wrap">
+          <div class="value ${it.value ? '' : 'empty'}">${esc(it.value ?? '—')}</div>
+          <div class="basis">${esc(it.basis?.[it.basis.length - 1] ?? it.reason ?? '')}</div>
+        </div>
+        <span class="chip s-${it.status}">${it.status}</span>
+      </div>`).join('');
+    return `<div class="section-title">${sec.title}</div>${rows}`;
+  }).join('');
+
+  const f = state.review.items.find((it) => it.id === state.focusId);
+  $('#focusNote').textContent = f ? `지금 얘기 중: ${f.title}` : '';
+  $('#quick').innerHTML = (f ? ['이거 뭐야?', '이게 맞아?', '왜 이렇게 나와?', '어떻게 확인해?', '이거 틀렸어'] : ['남은 일 정리해줘'])
+    .map((q) => `<button class="btn" type="button">${q}</button>`).join('');
+}
+
+function say(text, who) {
+  const el = document.createElement('div');
+  el.className = `msg ${who}`;
+  el.textContent = text;
+  $('#log').append(el);
+  $('#log').scrollTop = $('#log').scrollHeight;
+}
+
+function ask(q) {
+  if (!q.trim()) return;
+  say(q, 'me');
+  const a = answer(state.review, q, { focusId: state.focusId, disputes: state.disputes });
+  state.focusId = a.focusId;
+  say(a.text, 'ai');
+  render();
+}
+
+form.addEventListener('input', render);
+$('#sheet').addEventListener('click', (e) => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  state.focusId = row.dataset.id;
+  const it = state.review.items.find((x) => x.id === row.dataset.id);
+  ask(`${it.title} 이거 뭐야?`);
+});
+$('#quick').addEventListener('click', (e) => { if (e.target.matches('button')) ask(e.target.textContent); });
+$('#ask').addEventListener('submit', (e) => { e.preventDefault(); ask($('#q').value); $('#q').value = ''; });
+$('#example').addEventListener('click', () => {
+  const ex = { address: '서울특별시 강남구 자곡동 271-4', area: 331, sido: '서울특별시', zoning: '자연녹지지역',
+    zones: '개발제한구역, 취락지구', use: '근린생활시설', qualification: '지정당시거주자', roadContact: 4, roadWidth: '' };
+  for (const [k, v] of Object.entries(ex)) form.elements[k].value = v;
+  render();
+});
+
+render();
+say('안녕하세요! 왼쪽에 대지 정보를 넣으면 기본 법규검토서를 만들어 드려요.\n항목을 누르거나 "건폐율 뭐야?", "이게 맞아?"처럼 물어보세요.\n\n⚠ 지금 기준값은 아직 법령 원문과 대조하지 않았어요. 그래서 "확정" 대신 "미검수"로 표시돼요.', 'ai');
+</script>
+</body>
+</html>
